@@ -147,3 +147,47 @@ func TestMediaFilter(t *testing.T) {
 		})
 	}
 }
+
+func TestDisplayWidth(t *testing.T) {
+	tests := []struct {
+		input string
+		want  int
+	}{
+		{"List of entities", 16},
+		{"实体列表", 8},
+		{"正在获取「Go」的消息...", 23},
+		{"a\u0301", 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			if got := displayWidth(tt.input); got != tt.want {
+				t.Errorf("displayWidth(%q) = %d, want %d", tt.input, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestMediaTypeLabel(t *testing.T) {
+	tests := []struct {
+		input string
+		want  string
+	}{
+		{"photo", "图片"},
+		{"video", "视频"},
+		{"audio", "音频"},
+		{"voice", "语音"},
+		{"video_note", "圆形视频"},
+		{"gif", "GIF 动图"},
+		{"document", "文件"},
+		{"custom", "custom"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			if got := mediaTypeLabel(tt.input); got != tt.want {
+				t.Errorf("mediaTypeLabel(%q) = %q, want %q", tt.input, got, tt.want)
+			}
+		})
+	}
+}

@@ -1,6 +1,8 @@
 package config
 
 import (
+	"errors"
+	"flag"
 	"os"
 	"path/filepath"
 	"testing"
@@ -219,4 +221,39 @@ func TestParseConfig(t *testing.T) {
 			t.Error("ShowVersion should be true")
 		}
 	})
+
+	t.Run("help flag", func(t *testing.T) {
+		_, err := ParseConfig([]string{"tgeraser", "--help"}, func(string) string { return "" })
+		if !errors.Is(err, flag.ErrHelp) {
+			t.Errorf("expected flag.ErrHelp, got %v", err)
+		}
+	})
+}
+
+func TestParseProxy(t *testing.T) {
+	tests := []struct {
+		name     string
+		input    string
+		wantAddr string
+		wantErr  bool
+	}{
+		{"valid proxy", "1.2.3.4:443:deadbeef", "1.2.3.4:443", false},
+		{"missing secret", "1.2.3.4:443", "", true},
+		{"empty host", ":443:deadbeef", "", true},
+		{"invalid port", "1.2.3.4:99999:deadbeef", "", true},
+		{"non-numeric port", "1.2.3.4:abc:deadbeef", "", true},
+		{"invalid hex secret", "1.2.3.4:443:zzzz", "", true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			addr, _, err := parseProxy(tt.input)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseProxy(%q) error = %v, wantErr %v", tt.input, err, tt.wantErr)
+			}
+			if addr != tt.wantAddr {
+				t.Errorf("parseProxy(%q) addr = %q, want %q", tt.input, addr, tt.wantAddr)
+			}
+		})
+	}
 }

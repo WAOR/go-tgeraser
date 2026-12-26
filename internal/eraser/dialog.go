@@ -26,7 +26,7 @@ func (e *Eraser) getAllDialogs(ctx context.Context, limit int) ([]entity, error)
 	})
 
 	if err != nil && err != errLimitReached {
-		return nil, fmt.Errorf("failed to get dialogs: %w", err)
+		return nil, fmt.Errorf("获取对话列表失败: %w", err)
 	}
 
 	return allEntities, nil

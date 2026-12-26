@@ -38,12 +38,12 @@ func versionString() string {
 			}
 		}
 	}
-	s := "tgeraser version " + version
+	s := "tgeraser 版本 " + version
 	if revision != "" {
 		s += " (" + revision + ")"
 	}
 	if buildTime != "" {
-		s += " built " + buildTime
+		s += " 构建于 " + buildTime
 	}
 	return s
 }
@@ -51,7 +51,7 @@ func versionString() string {
 func run(ctx context.Context, args []string, getenv func(string) string) error {
 	cfg, err := config.ParseConfig(args, getenv)
 	if err != nil {
-		return fmt.Errorf("failed to parse config: %w", err)
+		return fmt.Errorf("解析配置失败: %w", err)
 	}
 
 	if cfg.ShowVersion {
@@ -60,15 +60,15 @@ func run(ctx context.Context, args []string, getenv func(string) string) error {
 	}
 
 	logger := log.NewLogger(cfg.Verbose)
-	logger.Info("starting go-tgeraser", "version", version)
+	logger.Info("正在启动 go-tgeraser", "版本", version)
 
 	if err := cfg.ResolveCredentials(); err != nil {
-		return fmt.Errorf("failed to resolve credentials: %w", err)
+		return fmt.Errorf("获取 API 凭据失败: %w", err)
 	}
 
 	sessionPath, err := cfg.ResolveSession()
 	if err != nil {
-		return fmt.Errorf("failed to resolve session: %w", err)
+		return fmt.Errorf("获取会话文件失败: %w", err)
 	}
 
 	ctx, cancel := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
@@ -80,7 +80,7 @@ func run(ctx context.Context, args []string, getenv func(string) string) error {
 	if cfg.ProxyAddr != "" {
 		resolver, err = dcs.MTProxy(cfg.ProxyAddr, cfg.ProxySecret, dcs.MTProxyOptions{})
 		if err != nil {
-			return fmt.Errorf("failed to build proxy resolver: %w", err)
+			return fmt.Errorf("初始化代理配置失败: %w", err)
 		}
 	}
 
@@ -101,10 +101,10 @@ func run(ctx context.Context, args []string, getenv func(string) string) error {
 
 	client := telegram.NewClient(cfg.APIID, cfg.APIHash, opts)
 
-	fmt.Println("Connecting to Telegram servers...")
+	fmt.Println("正在连接 Telegram 服务器...")
 	return client.Run(ctx, func(ctx context.Context) error {
 		if err := login.Authorize(ctx, client.Auth()); err != nil {
-			return fmt.Errorf("auth failed: %w", err)
+			return fmt.Errorf("身份验证失败: %w", err)
 		}
 
 		e := eraser.New(client.API(), cfg, logger)
@@ -119,10 +119,10 @@ func main() {
 			return
 		}
 		if errors.Is(err, context.Canceled) {
-			fmt.Fprintln(os.Stderr, "Cancelled.")
+			fmt.Fprintln(os.Stderr, "已取消操作。")
 			os.Exit(130)
 		}
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		fmt.Fprintf(os.Stderr, "错误: %v\n", err)
 		os.Exit(1)
 	}
 }

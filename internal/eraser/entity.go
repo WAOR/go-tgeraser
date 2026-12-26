@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode/utf8"
+	"unicode"
 
 	"github.com/gotd/td/telegram/message/peer"
 	"github.com/gotd/td/tg"
@@ -24,7 +24,7 @@ func entityFromResolved(resolved *tg.ContactsResolvedPeer) (*entity, error) {
 	entities := peer.EntitiesFromResult(resolved)
 	inputPeer, err := entities.ExtractPeer(resolved.Peer)
 	if err != nil {
-		return nil, fmt.Errorf("could not extract peer: %w", err)
+		return nil, fmt.Errorf("无法提取会话对象: %w", err)
 	}
 
 	switch p := resolved.Peer.(type) {
@@ -58,7 +58,7 @@ func entityFromResolved(resolved *tg.ContactsResolvedPeer) (*entity, error) {
 			}, nil
 		}
 	}
-	return nil, fmt.Errorf("could not extract entity from resolved peer")
+	return nil, fmt.Errorf("无法从解析结果中提取实体信息")
 }
 
 func filterByType(entities []entity, entityType string) []entity {
@@ -97,11 +97,64 @@ func isNumeric(s string) bool {
 	return err == nil
 }
 
+func displayWidth(s string) int {
+	w := 0
+	for _, r := range s {
+		switch {
+		case unicode.Is(unicode.Mn, r):
+			// combining marks have zero width
+		case isWideRune(r):
+			w += 2
+		default:
+			w++
+		}
+	}
+	return w
+}
+
+func isWideRune(r rune) bool {
+	if unicode.In(r, unicode.Han, unicode.Hangul, unicode.Hiragana, unicode.Katakana) {
+		return true
+	}
+	switch {
+	case r >= 0x3000 && r <= 0x303F:
+		return true
+	case r >= 0xFF00 && r <= 0xFF60:
+		return true
+	case r >= 0xFFE0 && r <= 0xFFE6:
+		return true
+	case r >= 0x1F300 && r <= 0x1FAFF:
+		return true
+	}
+	return false
+}
+
 func printHeader(title string) {
-	border := strings.Repeat("=", utf8.RuneCountInString(title))
+	border := strings.Repeat("=", displayWidth(title))
 	fmt.Printf("\n==%s==\n", border)
 	fmt.Printf("= %s =\n", title)
 	fmt.Printf("==%s==\n", border)
+}
+
+func mediaTypeLabel(mediaType string) string {
+	switch mediaType {
+	case "photo":
+		return "图片"
+	case "video":
+		return "视频"
+	case "audio":
+		return "音频"
+	case "voice":
+		return "语音"
+	case "video_note":
+		return "圆形视频"
+	case "gif":
+		return "GIF 动图"
+	case "document":
+		return "文件"
+	default:
+		return mediaType
+	}
 }
 
 func mediaFilter(mediaType string) tg.MessagesFilterClass {

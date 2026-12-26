@@ -1,5 +1,5 @@
 class Tgeraser < Formula
-  desc "Delete all your Telegram messages without admin privileges"
+  desc "无需管理员权限即可删除所有 Telegram 消息的命令行工具"
   homepage "https://github.com/WAOR/go-tgeraser"
   license "MIT"
   version "VERSION_PLACEHOLDER"
@@ -30,6 +30,6 @@ class Tgeraser < Formula
   end
 
   test do
-    assert_match "tgeraser version", shell_output("#{bin}/tgeraser --version")
+    assert_match "tgeraser 版本", shell_output("#{bin}/tgeraser --version")
   end
 end

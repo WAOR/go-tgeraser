@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/en9inerd/go-pkgs/promptio"
 	"github.com/WAOR/go-tgeraser/internal/config"
+	"github.com/en9inerd/go-pkgs/promptio"
 	"github.com/gotd/td/telegram/message"
 	"github.com/gotd/td/tg"
 )
@@ -33,24 +33,24 @@ func New(api *tg.Client, cfg *config.Config, logger *slog.Logger) *Eraser {
 
 func (e *Eraser) Run(ctx context.Context) error {
 	if err := e.determineEntities(ctx); err != nil {
-		return fmt.Errorf("failed to determine entities: %w", err)
+		return fmt.Errorf("确定目标实体失败: %w", err)
 	}
 
 	if len(e.entities) == 0 {
-		fmt.Println("No entities to process.")
+		fmt.Println("没有需要处理的实体。")
 		return nil
 	}
 
 	startTime := time.Now()
-	fmt.Printf("\nDeletion started at: %s\n", startTime.Format(time.RFC3339))
+	fmt.Printf("\n删除开始时间：%s\n", startTime.Format(time.RFC3339))
 
 	if err := e.deleteMessagesFromEntities(ctx); err != nil {
 		return err
 	}
 
 	finishTime := time.Now()
-	fmt.Printf("Deletion finished at: %s\n", finishTime.Format(time.RFC3339))
-	fmt.Printf("Duration: %s\n\n", finishTime.Sub(startTime).Round(time.Millisecond))
+	fmt.Printf("删除完成时间：%s\n", finishTime.Format(time.RFC3339))
+	fmt.Printf("总耗时：%s\n\n", finishTime.Sub(startTime).Round(time.Millisecond))
 
 	return nil
 }
@@ -69,7 +69,7 @@ func (e *Eraser) getEntitiesByPeers(ctx context.Context) error {
 	for _, peer := range e.cfg.Peers {
 		ent, err := e.resolvePeer(ctx, peer)
 		if err != nil {
-			return fmt.Errorf("failed to resolve peer %q: %w", peer, err)
+			return fmt.Errorf("解析目标会话 %q 失败: %w", peer, err)
 		}
 		e.entities = append(e.entities, *ent)
 	}
@@ -83,7 +83,7 @@ func (e *Eraser) resolvePeer(ctx context.Context, peer string) (*entity, error) 
 			Username: username,
 		})
 		if err != nil {
-			return nil, fmt.Errorf("failed to resolve username %q: %w", username, err)
+			return nil, fmt.Errorf("解析用户名 %q 失败: %w", username, err)
 		}
 		return entityFromResolved(resolved)
 	}
@@ -92,14 +92,14 @@ func (e *Eraser) resolvePeer(ctx context.Context, peer string) (*entity, error) 
 	peerID, _ := strconv.ParseInt(peer, 10, 64)
 	dialogs, err := e.getAllDialogs(ctx, 0)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get dialogs: %w", err)
+		return nil, fmt.Errorf("获取对话列表失败: %w", err)
 	}
 	for _, d := range dialogs {
 		if d.id == peerID {
 			return &d, nil
 		}
 	}
-	return nil, fmt.Errorf("entity with ID %d not found in dialogs", peerID)
+	return nil, fmt.Errorf("在对话列表中未找到 ID 为 %d 的实体", peerID)
 }
 
 func (e *Eraser) loadFilteredEntities(ctx context.Context) error {
@@ -119,25 +119,25 @@ func (e *Eraser) getUserSelectedEntity(ctx context.Context) error {
 
 	filtered := filterByType(dialogs, e.cfg.EntityType)
 	if len(filtered) == 0 {
-		return fmt.Errorf("no entities of type %q found", e.cfg.EntityType)
+		return fmt.Errorf("未找到类型为 %q 的实体", e.cfg.EntityType)
 	}
 
-	printHeader("List of entities")
+	printHeader("实体列表")
 	for i, ent := range filtered {
 		fmt.Printf("  %d. %s\t | %d\n", i+1, ent.displayName, ent.id)
 	}
 
-	input, err := promptio.ReadLine(ctx, "\nChoose peer: ")
+	input, err := promptio.ReadLine(ctx, "\n请选择目标编号: ")
 	if err != nil {
-		return fmt.Errorf("failed to read input: %w", err)
+		return fmt.Errorf("读取输入失败: %w", err)
 	}
 	num, err := strconv.Atoi(input)
 	if err != nil || num < 1 || num > len(filtered) {
-		return fmt.Errorf("invalid choice: %s", input)
+		return fmt.Errorf("无效的选择: %s", input)
 	}
 
 	chosen := filtered[num-1]
-	fmt.Printf("Chosen: %s\n", chosen.displayName)
+	fmt.Printf("已选择：%s\n", chosen.displayName)
 	e.entities = []entity{chosen}
 	return nil
 }
